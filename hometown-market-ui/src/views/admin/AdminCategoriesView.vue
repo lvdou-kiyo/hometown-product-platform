@@ -1,0 +1,13 @@
+<script setup>
+import { onMounted, reactive, ref } from 'vue'
+import { ElMessage } from 'element-plus'
+import { Plus } from '@element-plus/icons-vue'
+import { categoryApi } from '../../api'
+const rows=ref([]);const dialog=ref(false);const editingId=ref(null);const form=reactive({name:'',icon:'',sort:0,status:'ENABLED'})
+async function load(){rows.value=await categoryApi.list()}
+function open(row){editingId.value=row?.id||null;Object.assign(form,row?{name:row.name,icon:row.icon||'',sort:row.sort||0,status:row.status}:{name:'',icon:'',sort:0,status:'ENABLED'});dialog.value=true}
+async function save(){if(!form.name.trim())return ElMessage.warning('请输入分类名称');if(editingId.value)await categoryApi.update(editingId.value,{...form});else await categoryApi.create({...form});ElMessage.success('分类已保存');dialog.value=false;load()}
+onMounted(load)
+</script>
+<template><div><div class="page-heading"><div><h1>分类管理</h1><p>维护家乡商品的品类结构与展示顺序。</p></div><el-button type="primary" :icon="Plus" @click="open()">新增分类</el-button></div><section class="panel"><div class="panel-body"><el-table :data="rows"><el-table-column prop="sort" label="排序" width="80"/><el-table-column label="分类" min-width="180"><template #default="{row}"><div class="cat"><span>{{row.name.slice(0,1)}}</span><strong>{{row.name}}</strong></div></template></el-table-column><el-table-column prop="icon" label="图标标识"/><el-table-column label="状态" width="100"><template #default="{row}"><el-tag :type="row.status==='ENABLED'?'success':'info'">{{row.status==='ENABLED'?'启用':'停用'}}</el-tag></template></el-table-column><el-table-column label="操作" width="80"><template #default="{row}"><el-button link @click="open(row)">编辑</el-button></template></el-table-column></el-table></div></section><el-dialog v-model="dialog" :title="editingId?'编辑分类':'新增分类'" width="450px"><el-form label-position="top"><el-form-item label="分类名称" required><el-input v-model="form.name"/></el-form-item><el-form-item label="图标标识"><el-input v-model="form.icon"/></el-form-item><el-form-item label="排序"><el-input-number v-model="form.sort"/></el-form-item><el-form-item label="状态"><el-radio-group v-model="form.status"><el-radio value="ENABLED">启用</el-radio><el-radio value="DISABLED">停用</el-radio></el-radio-group></el-form-item></el-form><template #footer><el-button @click="dialog=false">取消</el-button><el-button type="primary" @click="save">保存</el-button></template></el-dialog></div></template>
+<style scoped>.cat{display:flex;align-items:center;gap:9px}.cat span{display:grid;width:32px;height:32px;place-items:center;border-radius:50%;color:white;background:var(--forest);font-size:11px}.cat strong{font-size:11px}</style>

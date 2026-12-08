@@ -1,0 +1,9 @@
+.idea/
+*.iml
+target/
+node_modules/
+dist/
+.env.local
+*.log
+.vite*.log
+.DS_Store

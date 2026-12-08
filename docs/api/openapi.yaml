@@ -1,0 +1,438 @@
+openapi: 3.0.3
+info:
+  title: 家乡特色产品交易平台 API
+  version: 1.0.0
+  description: 统一返回 code=0 表示成功；401 未登录；403 越权；409 库存或状态冲突。
+servers:
+  - url: http://localhost:8080/api
+security:
+  - BearerAuth: []
+tags:
+  - { name: Auth }
+  - { name: Product }
+  - { name: Cart }
+  - { name: Address }
+  - { name: Order }
+  - { name: Seller }
+  - { name: Admin }
+  - { name: Notification }
+paths:
+  /health:
+    get:
+      security: []
+      summary: 健康检查
+      responses: { "200": { description: 成功 } }
+  /auth/captcha:
+    get:
+      security: []
+      summary: 获取图形验证码
+      responses: { "200": { description: 成功 } }
+  /auth/login:
+    post:
+      security: []
+      summary: 登录
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoginRequest" }
+      responses: { "200": { description: 成功 } }
+  /auth/register:
+    post:
+      security: []
+      summary: 注册买家
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RegisterRequest" }
+      responses: { "200": { description: 成功 } }
+  /auth/me:
+    get:
+      summary: 当前用户
+      responses: { "200": { description: 成功 } }
+  /products:
+    get:
+      tags: [Product]
+      summary: 分页查询在售商品
+      parameters:
+        - { in: query, name: page, schema: { type: integer, default: 1 } }
+        - { in: query, name: size, schema: { type: integer, default: 12 } }
+        - { in: query, name: categoryId, schema: { type: integer, format: int64 } }
+        - { in: query, name: keyword, schema: { type: string } }
+        - { in: query, name: sort, schema: { type: string, enum: [new, sales, priceAsc, priceDesc] } }
+      responses: { "200": { description: 成功 } }
+  /products/{id}:
+    get:
+      tags: [Product]
+      summary: 商品详情
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      responses: { "200": { description: 成功 } }
+  /products/{id}/reviews:
+    get:
+      tags: [Product]
+      summary: 商品评价
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      responses: { "200": { description: 成功 } }
+  /categories:
+    get:
+      summary: 分类列表
+      responses: { "200": { description: 成功 } }
+    post:
+      tags: [Admin]
+      summary: 新增分类
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CategoryRequest" }
+      responses: { "200": { description: 成功 } }
+  /categories/{id}:
+    put:
+      tags: [Admin]
+      summary: 修改分类
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CategoryRequest" }
+      responses: { "200": { description: 成功 } }
+  /cart:
+    get:
+      tags: [Cart]
+      summary: 查询购物车
+      responses: { "200": { description: 成功 } }
+    post:
+      tags: [Cart]
+      summary: 加入购物车
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CartRequest" }
+      responses: { "200": { description: 成功 } }
+  /cart/{id}:
+    put:
+      tags: [Cart]
+      summary: 修改购物车数量
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [quantity]
+              properties:
+                quantity: { type: integer, minimum: 1, maximum: 99 }
+      responses: { "200": { description: 成功 } }
+    delete:
+      tags: [Cart]
+      summary: 删除购物车商品
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      responses: { "200": { description: 成功 } }
+  /addresses:
+    get:
+      tags: [Address]
+      summary: 地址列表
+      responses: { "200": { description: 成功 } }
+    post:
+      tags: [Address]
+      summary: 新增地址
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AddressRequest" }
+      responses: { "200": { description: 成功 } }
+  /addresses/{id}:
+    put:
+      tags: [Address]
+      summary: 修改地址
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AddressRequest" }
+      responses: { "200": { description: 成功 } }
+    delete:
+      tags: [Address]
+      summary: 删除地址
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      responses: { "200": { description: 成功 } }
+  /orders:
+    get:
+      tags: [Order]
+      summary: 当前角色订单分页
+      parameters:
+        - { in: query, name: page, schema: { type: integer } }
+        - { in: query, name: size, schema: { type: integer } }
+        - { in: query, name: status, schema: { type: string } }
+        - { in: query, name: keyword, schema: { type: string } }
+      responses: { "200": { description: 成功 } }
+    post:
+      tags: [Order]
+      summary: 从购物车创建订单
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CheckoutRequest" }
+      responses: { "200": { description: 成功 } }
+  /orders/{id}:
+    get:
+      tags: [Order]
+      summary: 订单详情
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      responses: { "200": { description: 成功 } }
+  /orders/{id}/payment:
+    post:
+      tags: [Order]
+      summary: 模拟付款
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      responses: { "200": { description: 成功 } }
+  /orders/{id}/cancel:
+    put:
+      tags: [Order]
+      summary: 取消待付款订单
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      responses: { "200": { description: 成功 } }
+  /orders/{id}/confirm:
+    put:
+      tags: [Order]
+      summary: 确认收货
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      responses: { "200": { description: 成功 } }
+  /orders/{id}/reviews:
+    post:
+      tags: [Order]
+      summary: 评价订单商品
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReviewRequest" }
+      responses: { "200": { description: 成功 } }
+  /seller/dashboard:
+    get:
+      tags: [Seller]
+      summary: 商家经营概览
+      responses: { "200": { description: 成功 } }
+  /seller/shop:
+    get:
+      tags: [Seller]
+      summary: 当前商家店铺
+      responses: { "200": { description: 成功 } }
+  /seller/products:
+    get:
+      tags: [Seller]
+      summary: 商家商品分页
+      responses: { "200": { description: 成功 } }
+    post:
+      tags: [Seller]
+      summary: 发布商品
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProductRequest" }
+      responses: { "200": { description: 成功 } }
+  /seller/products/{id}:
+    put:
+      tags: [Seller]
+      summary: 编辑商品
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProductRequest" }
+      responses: { "200": { description: 成功 } }
+  /seller/products/{id}/status:
+    put:
+      tags: [Seller]
+      summary: 商品上下架
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      responses: { "200": { description: 成功 } }
+  /seller/orders:
+    get:
+      tags: [Seller]
+      summary: 商家订单分页
+      responses: { "200": { description: 成功 } }
+  /seller/orders/{id}/ship:
+    put:
+      tags: [Seller]
+      summary: 商家发货
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [trackingNo]
+              properties:
+                trackingNo: { type: string }
+      responses: { "200": { description: 成功 } }
+  /admin/dashboard:
+    get:
+      tags: [Admin]
+      summary: 平台驾驶舱
+      responses: { "200": { description: 成功 } }
+  /admin/orders:
+    get:
+      tags: [Admin]
+      summary: 全部订单
+      responses: { "200": { description: 成功 } }
+  /admin/users:
+    get:
+      tags: [Admin]
+      summary: 用户分页
+      responses: { "200": { description: 成功 } }
+  /admin/users/{id}/status:
+    put:
+      tags: [Admin]
+      summary: 启停用户
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      responses: { "200": { description: 成功 } }
+  /admin/shops:
+    get:
+      tags: [Admin]
+      summary: 商家店铺列表
+      responses: { "200": { description: 成功 } }
+  /admin/shops/{id}/status:
+    put:
+      tags: [Admin]
+      summary: 审核或停用店铺
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      responses: { "200": { description: 成功 } }
+  /users/profile:
+    get:
+      summary: 个人资料
+      responses: { "200": { description: 成功 } }
+    put:
+      summary: 修改个人资料
+      responses: { "200": { description: 成功 } }
+  /notifications:
+    get:
+      tags: [Notification]
+      summary: 通知分页
+      responses: { "200": { description: 成功 } }
+  /notifications/unread-count:
+    get:
+      tags: [Notification]
+      summary: 未读数
+      responses: { "200": { description: 成功 } }
+  /notifications/{id}/read:
+    put:
+      tags: [Notification]
+      summary: 标记已读
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, format: int64 } }
+      responses: { "200": { description: 成功 } }
+  /notifications/read-all:
+    put:
+      tags: [Notification]
+      summary: 全部已读
+      responses: { "200": { description: 成功 } }
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    LoginRequest:
+      type: object
+      required: [username, password, captchaKey, captchaCode]
+      properties:
+        username: { type: string }
+        password: { type: string }
+        captchaKey: { type: string }
+        captchaCode: { type: string }
+    RegisterRequest:
+      type: object
+      required: [username, password, realName]
+      properties:
+        username: { type: string }
+        password: { type: string }
+        realName: { type: string }
+        phone: { type: string }
+    CategoryRequest:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+        icon: { type: string }
+        sort: { type: integer }
+        status: { type: string, enum: [ENABLED, DISABLED] }
+    CartRequest:
+      type: object
+      required: [productId, quantity]
+      properties:
+        productId: { type: integer, format: int64 }
+        quantity: { type: integer, minimum: 1, maximum: 99 }
+    AddressRequest:
+      type: object
+      required: [receiverName, phone, province, city, district, detail]
+      properties:
+        receiverName: { type: string }
+        phone: { type: string }
+        province: { type: string }
+        city: { type: string }
+        district: { type: string }
+        detail: { type: string }
+        defaultFlag: { type: boolean }
+    CheckoutRequest:
+      type: object
+      required: [cartItemIds, addressId]
+      properties:
+        cartItemIds:
+          type: array
+          items: { type: integer, format: int64 }
+        addressId: { type: integer, format: int64 }
+        remark: { type: string }
+    ReviewRequest:
+      type: object
+      required: [orderItemId, score]
+      properties:
+        orderItemId: { type: integer, format: int64 }
+        score: { type: integer, minimum: 1, maximum: 5 }
+        content: { type: string }
+    ProductRequest:
+      type: object
+      required: [categoryId, name, description, origin, price, stock, mainImage]
+      properties:
+        categoryId: { type: integer, format: int64 }
+        name: { type: string }
+        subtitle: { type: string }
+        description: { type: string }
+        origin: { type: string }
+        price: { type: number }
+        originalPrice: { type: number }
+        stock: { type: integer }
+        mainImage: { type: string }
+        status: { type: string, enum: [DRAFT, ON_SALE, OFF_SALE] }
+        imageUrls:
+          type: array
+          items: { type: string }
